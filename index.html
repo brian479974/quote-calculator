@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>報價換算器 · Quote Calculator</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,"PingFang TC","Helvetica Neue",Arial,sans-serif}
+  body{background:#0e0f11;color:#fff;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px}
+  .app{width:100%;max-width:520px}
+  .head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .dot{width:34px;height:34px;background:#FFDD00;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;font-size:19px}
+  h1{font-size:22px;font-weight:800;letter-spacing:.5px}
+  .sub{color:#8b9096;font-size:13px;margin:2px 0 20px}
+  .tabs{display:flex;background:#17191c;border-radius:12px;padding:5px;margin-bottom:20px}
+  .tab{flex:1;padding:11px;text-align:center;border-radius:9px;cursor:pointer;font-weight:700;font-size:14px;color:#9aa0a6;transition:.15s}
+  .tab.on{background:#FFDD00;color:#111}
+  .card{background:#17191c;border:1px solid #26292e;border-radius:14px;padding:20px}
+  label{display:block;font-size:12.5px;color:#aeb3b8;margin:14px 0 6px;font-weight:600}
+  label:first-child{margin-top:0}
+  .in{position:relative}
+  .in span{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#6c7278;font-size:15px}
+  input{width:100%;background:#0e0f11;border:1px solid #33373d;border-radius:9px;padding:12px 13px 12px 30px;color:#fff;font-size:16px;font-weight:600}
+  input:focus{outline:none;border-color:#FFDD00}
+  .row{display:flex;gap:12px}.row>div{flex:1}
+  .hint{font-size:11px;color:#6c7278;margin-top:5px}
+  .out{margin-top:20px;background:#0e0f11;border:1px solid #26292e;border-radius:12px;overflow:hidden}
+  .line{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #202327;font-size:14px}
+  .line .k{color:#aeb3b8}.line .v{font-weight:700;font-variant-numeric:tabular-nums}
+  .line.big{background:#1c1f24;padding:16px}
+  .line.big .k{color:#fff;font-weight:700}
+  .line.big .v{color:#FFDD00;font-size:22px;font-weight:800}
+  .line.acc .v{color:#FFDD00}
+  .formula{font-size:11.5px;color:#6c7278;padding:12px 16px;line-height:1.6;background:#131417}
+  .foot{text-align:center;color:#4a4e54;font-size:11px;margin-top:16px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="head"><div class="dot">$</div><h1>報價換算器</h1></div>
+  <div class="sub">折扣「連乘」正確計算 — 打折再打折不是相加。示範工具，數字自行輸入。</div>
+
+  <div class="tabs">
+    <div class="tab on" data-m="partner" onclick="setMode('partner')">夥伴報價</div>
+    <div class="tab" data-m="customer" onclick="setMode('customer')">直客報價</div>
+  </div>
+
+  <!-- 夥伴 -->
+  <div class="card" id="partner">
+    <label>產品牌價 List Price（USD）</label>
+    <div class="in"><span>$</span><input id="p_list" type="number" value="10000" oninput="calc()"></div>
+    <div class="row">
+      <div><label>標準折扣（夥伴等級 %）</label><div class="in"><span>%</span><input id="p_std" type="number" value="30" oninput="calc()"></div></div>
+      <div><label>特殊折扣（專案 %）</label><div class="in"><span>%</span><input id="p_sp" type="number" value="20" oninput="calc()"></div></div>
+    </div>
+    <label>數量</label>
+    <div class="in"><span>#</span><input id="p_qty" type="number" value="1" oninput="calc()"></div>
+    <div class="hint">連乘：淨價 = 牌價 ×（1−標準）×（1−特殊）</div>
+
+    <div class="out">
+      <div class="line acc"><span class="k">有效折扣（連乘）</span><span class="v" id="p_eff">—</span></div>
+      <div class="line"><span class="k">單台淨價</span><span class="v" id="p_unit">—</span></div>
+      <div class="line"><span class="k">單台折讓金額</span><span class="v" id="p_save">—</span></div>
+      <div class="line big"><span class="k">淨總價（× 數量）</span><span class="v" id="p_total">—</span></div>
+      <div class="formula" id="p_fx">—</div>
+    </div>
+  </div>
+
+  <!-- 直客 -->
+  <div class="card" id="customer" style="display:none">
+    <label>成本 / MSRP（USD）</label>
+    <div class="in"><span>$</span><input id="c_msrp" type="number" value="10000" oninput="calc()"></div>
+    <div class="row">
+      <div><label>加價 Markup（%）</label><div class="in"><span>%</span><input id="c_mk" type="number" value="40" oninput="calc()"></div></div>
+      <div><label>數量</label><div class="in"><span>#</span><input id="c_qty" type="number" value="1" oninput="calc()"></div></div>
+    </div>
+    <div class="hint">對外客戶牌價 = MSRP ×（1 + 加價）；不揭露折扣結構</div>
+
+    <div class="out">
+      <div class="line"><span class="k">客戶單台牌價</span><span class="v" id="c_unit">—</span></div>
+      <div class="line big"><span class="k">客戶總報價</span><span class="v" id="c_total">—</span></div>
+      <div class="formula" id="c_fx">—</div>
+    </div>
+  </div>
+
+  <div class="foot">個人作業示範工具 · Vibe Coding（全程未寫程式，與 AI 對話生成）<br>折扣連乘：30% + 20% ≠ 50%，實為 1−0.7×0.8 = 44%</div>
+</div>
+
+<script>
+  const money = n => '$' + (Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  function setMode(m){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.m===m));
+    document.getElementById('partner').style.display = m==='partner'?'block':'none';
+    document.getElementById('customer').style.display = m==='customer'?'block':'none';
+    calc();
+  }
+  function calc(){
+    // 夥伴
+    const list=+p_list.value||0, std=(+p_std.value||0)/100, sp=(+p_sp.value||0)/100, qty=+p_qty.value||0;
+    const unit=list*(1-std)*(1-sp), eff=1-(1-std)*(1-sp);
+    p_eff.textContent=(eff*100).toFixed(1)+'%';
+    p_unit.textContent=money(unit);
+    p_save.textContent=money(list-unit);
+    p_total.textContent=money(unit*qty);
+    p_fx.textContent=`${money(list)} ×（1−${(std*100).toFixed(0)}%）×（1−${(sp*100).toFixed(0)}%）= ${money(unit)}／台　·　有效折扣 ${(eff*100).toFixed(1)}%（非 ${((std+sp)*100).toFixed(0)}%）`;
+    // 直客
+    const msrp=+c_msrp.value||0, mk=(+c_mk.value||0)/100, cq=+c_qty.value||0;
+    const cu=msrp*(1+mk);
+    c_unit.textContent=money(cu);
+    c_total.textContent=money(cu*cq);
+    c_fx.textContent=`${money(msrp)} ×（1 + ${(mk*100).toFixed(0)}%）= ${money(cu)}／台`;
+  }
+  calc();
+</script>
+</body>
+</html>
